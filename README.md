@@ -113,16 +113,15 @@ conda install -c conda-forge pycairo
 
 MIT License
 
-⸻
+
 
 ## 🤝 Contributing
 
 Pull requests are welcome! If you’d like to contribute to adding more pairing rules, improve drawing functions, or support RNA as well, feel free to fork the project and submit a PR.
 
-⸻
+
 
 # 🧬 Author
 
 Developed by William Asamoah (cephaswills@gmail.com), a passionate bioinformatics innovator applying AI and embedded computing in biotechnology and energy systems.
 
-⸻

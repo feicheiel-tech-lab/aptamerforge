@@ -13,7 +13,7 @@ setup(
     install_requires=[
         'pandas',
         'viennarna',  # if using pip version of ViennaRNA
-        'pycairo>=1.20.0'
+        'pycairo>=1.20.0b'
     ],
     classifiers=[
         'Programming Language :: Python :: 3',
