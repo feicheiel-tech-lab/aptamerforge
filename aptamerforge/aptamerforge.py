@@ -19,8 +19,29 @@ if platform.system() == 'Windows':
     import winsound
 
 class AptamerForge:
+    """
+    AptamerForge is an ssDNA aptamer screening tool that allows you to search for Hairpin structures which includes unconventional pairing bases like TT, CT, CC, GG, AA, and AG.
+    This aids in the synthesis of ssDNA aptamers rich in unconventional mismatches.
 
-    def __init__(self, target_mismatch = ('tt'), strand_length = 24, filename = '', 
+    Usage:
+    from aptamerforge import AptamerForge
+
+    #initialize an object
+    tt = AptamerForge()
+
+    # Members you can set:
+    target_mismatch: a tuple that contains the mismatch you want to search for.
+        A tuple that contains target mismatch you are searching for. 
+        Example if you want aptamers rich in TT and/or CT, set target_mismatch = ('tt', 'ct'). It is case insensitive.
+        If you want to screen for only one mismatch, use set target_mismatch = ('gg',). Don't forget to bring the comma after the mismatch sequence.
+
+    Public Methods:
+        -   search(search_space = 1_000_000): how many samples should it search within.
+        -   draw_all() : Draws all the candidates found so far into a folder named 'imgs'
+        -   draw(seq): allows you to draw the image of a single sequence.
+    """
+
+    def __init__(self, target_mismatch = ('tt',), strand_length = 24, filename = '', 
                  min_mismatch_count = 3, min_loop_count = 3, max_dangle_count = 5, min_stem_count = 5, 
                  min_mfe = -13, temperature = 37, author = '', title = '', must_have_all = False, will_plot_hairpin = True):
 
@@ -28,8 +49,9 @@ class AptamerForge:
         self.temperature = temperature
         self.MIN_MFE = min_mfe
         self.target_mismatch = [target.upper() for target in target_mismatch]
+        self.time_found = ""
         self.strand_length = strand_length
-        self.sequences = set()
+        self.__sequences___ = set()
         self.MHA = must_have_all
         if will_plot_hairpin and not os.path.exists("imgs"):
             os.makedirs("imgs")
@@ -47,7 +69,9 @@ class AptamerForge:
             with open(self.fln, mode='r', newline='') as file:
                 reader = csv.DictReader(file)
                 for row in reader:
-                    self.sequences.add(row['Sequence'])
+                    self.time_found = row['Time Found']
+                    self.__sequences___.add(row['Sequence'])
+        self.__1counts_so_far1___ = len(self.__sequences___)
         self.min_mismatch_count = min_mismatch_count
         self.min_loop_count = min_loop_count
         self.max_dangle_count = max_dangle_count
@@ -61,10 +85,25 @@ class AptamerForge:
         self.author = author if author != '' else '© Created by William Asamoah'
         self.title = title if title != '' else f'{", ".join(self.target_mismatch)} Mismatch Search Engine'
 
-    def is_normal_seq(self, seq):
+        # Notify user of done creation.
+        print(f"\033[30m<<Search Engine Initialized on: {', '.join(self.target_mismatch)}, mismatches. | Logging to: {self.fln} ({self.__1counts_so_far1___})| Author: {self.author}>>")
+
+    def __dir__(self):
+        return ['search', 'draw', 'draw_all', '__doc__']
+    
+    def __repr__(self):
+        return f"\033[30m<<AptamerForge Search Engine Initialized on: {', '.join(self.target_mismatch)}, mismatches. | Logging to: {self.fln} ({self.__1counts_so_far1___})| Author: {self.author}>>"
+
+    def __str__(self):
+        if self.__1counts_so_far1___ == 0:
+            return "<No Sequence found so far>"
+        str_ = [f"{seq:<30}" + ('\n' if i%4==0 else ' ') for i, seq in enumerate(self.__sequences___)]
+        return ''.join(str_)
+    
+    def __is_normal_seq___(self, seq):
         return (((not self.fpattern.match(seq)) and (not self.bpattern.search(seq))) and (all(base in seq for base in "CTAG")))
     
-    def roll(self, seq, n=1):
+    def __roll___(self, seq, n=1):
         """
         this rolls the window
         """
@@ -72,12 +111,12 @@ class AptamerForge:
         seq = seq[n:] + seq[:n]
         return seq
     
-    def get_reversed_seq_i(self, seq):
+    def __get_reversed_seq_i___(self, seq):
         seq_i = [(c, i+1) for i, c in enumerate(seq)]
         seq_i.reverse()
         return seq_i
     
-    def get_mark(self, a, b):
+    def __get_mark___(self, a, b):
         #if ((f'{a}{b}' in ('GC', 'CG')) or (f'{a}{b}' in ('AT', 'TA'))):
         #    return '1'
         #else:
@@ -92,7 +131,7 @@ class AptamerForge:
         else: 
             return 'x'
     
-    def is_hairpin_(self, seq_idx):
+    def __is_hairpin___(self, seq_idx):
         """
         ✅ Solid Without Containers [Slower] (Loop counting) (nearest index retrieval)
         Returns: stem_counts, loop_counts
@@ -144,16 +183,16 @@ class AptamerForge:
             istack[0], loop_count
             )
     
-    def ptable_(self, seq):
+    def __ptable___(self, seq):
         # Keep the original structure
         # Keep rolling the reversed structure till you get more stems matching
         seq_ = list(seq)
-        rseq_i = self.get_reversed_seq_i(seq)
+        rseq_i = self.__get_reversed_seq_i___(seq)
         counts = 0
 
         while (counts <= (len(seq) ** 2)):
             for i in range(len(seq_)):
-                ptbl = [(k, i[0], i[1], self.get_mark(k, i[0]), i[1] if self.get_mark(k, i[0]) != 'x' else 0) for k, i in zip(seq_, rseq_i)]
+                ptbl = [(k, i[0], i[1], self.__get_mark___(k, i[0]), i[1] if self.__get_mark___(k, i[0]) != 'x' else 0) for k, i in zip(seq_, rseq_i)]
                 t_df = pd.DataFrame(ptbl, columns=('Original', 'Rolled', 'Index', 'Pairing', 'Seq Indices'))
                 
                 # Get a list of the Seq Indices.
@@ -185,33 +224,33 @@ class AptamerForge:
                     #display(t_df)
                 
                 # Check hairpin
-                isHairpin, stem_count, loop_count = self.is_hairpin_(seq_idx)
+                isHairpin, stem_count, loop_count = self.__is_hairpin___(seq_idx)
                 #print(f'count: {counts} isHairpin: {isHairpin} seq_idx = {seq_idx}')
                 #print(f'{isHairpin}, stem: {stem_count}, loop: {loop_count}')
                 if isHairpin:
                     return (t_df, stem_count, loop_count)
                 
-                rseq_i = self.roll(rseq_i)
+                rseq_i = self.__roll___(rseq_i)
                 counts += 1
         
-            seq_ = self.roll(seq_)
+            seq_ = self.__roll___(seq_)
         return (None, 0, 0)
     
-    def count_mismatches(self, seq):
+    def __count_mismatches___(self, seq):
         # Count TT in Stem not in Loop.
-        pt_df, stem_count, loop_count = self.ptable_(seq)
+        pt_df, stem_count, loop_count = self.__ptable___(seq)
         #print(f"<count_tt_mismatch> pt_df = {pt_df} stem = {stem_count} loop={loop_count}")
         mismatch_count = 0
         if pt_df is not None:
             mismatch_count = (pt_df[pt_df['Seq Indices'] != 0]['Pairing'] == '0').sum()//2
         return (mismatch_count, stem_count, loop_count)
 
-    def has_mismatches(self, seq):
-        mismatch_count, stem_count, loop_count = self.count_mismatches(seq)
+    def __has_mismatches___(self, seq):
+        mismatch_count, stem_count, loop_count = self.__count_mismatches___(seq)
         return ((mismatch_count >= self.min_mismatch_count), mismatch_count, stem_count, loop_count)
 
     @staticmethod
-    def beep():
+    def __beepiq___():
         system = platform.system()
 
         if system == "Windows":
@@ -224,7 +263,7 @@ class AptamerForge:
             else: 
                 print('\a')
 
-    def get_MFE(self, seq):
+    def __get_MFE___(self, seq):
         md = RNA.md()
         md.temperature = self.temperature
         md.dna = True
@@ -242,43 +281,42 @@ class AptamerForge:
         """
 
         no_checked = 0
-        no_hits = len(self.sequences)
-        time_found = "2025-06-09 14:50:33"
 
         start = time.time()
         for i in range(search_space+1):
             seq = ''.join(random.choices(['A', 'C', 'T', 'G'], k=self.strand_length))
-            mfe = self.get_MFE(seq)
-            if ((not self.is_normal_seq(seq)) and (mfe > self.MIN_MFE) and (seq in self.sequences)):
+            mfe = self.__get_MFE___(seq)
+            if ((not self.__is_normal_seq___(seq)) and (mfe > self.MIN_MFE) and (seq in self.__sequences___)):
                 continue
 
             no_checked += 1
             
             # is mismatch candidate?
             if (mfe <= self.MIN_MFE): 
-                isMismatch, mismatch_counts, stem_cc, loop_cc = self.has_mismatches(seq)
+                isMismatch, mismatch_counts, stem_cc, loop_cc = self.__has_mismatches___(seq)
 
                 if (isMismatch):
-                    no_hits += 1
+                    self.__1counts_so_far1___ += 1
                     dangle_cc = self.strand_length - loop_cc - 2*stem_cc
-                    self.beep()
-                    time_found = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                    self.sequences.add(seq)
+                    self.__beepiq___()
+                    self.time_found = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                    self.__sequences___.add(seq)
                     
                     with open(self.fln, mode="a", newline="") as f:
                         writer = csv.writer(f)
-                        writer.writerow([seq, self.strand_length, mismatch_counts, stem_cc, loop_cc, dangle_cc, f"{mfe:.2f}", time_found])
+                        writer.writerow([seq, self.strand_length, mismatch_counts, stem_cc, loop_cc, dangle_cc, f"{mfe:.2f}", self.time_found])
 
             #Update to the user
             fmt_time = str(timedelta(seconds=int(time.time() - start)))
             
-            print(f"Seq: \033[1;35m{seq} | \033[1;31mElapsed Time: \033[36m{fmt_time} \033[1;32mFound \033[4;34m{no_hits:,}\033[0;37m ({time_found})\033[0m in \033[33m{no_checked:,}/{search_space:,}", end="\r")
+            print(f"Seq: \033[1;35m{seq} | \033[1;31mElapsed Time: \033[36m{fmt_time} \033[1;32mFound \033[4;34m{self.__1counts_so_far1___:,}\033[0;37m ({self.time_found})\033[0m in \033[33m{no_checked:,}/{search_space:,}", end="\r")
 
-    def get_helper_fields(self, seq):
+    def __get_helper_fields___(self, seq):
         # Get PTABLE
-        df_, stem_cc, loop_cc = self.ptable_(seq); bases = list(seq)
+        df_, stem_cc, loop_cc = self.__ptable___(seq); 
         if df_ is None:
-            return 
+            return (None, None, None, None, None, None, None)
+        bases = list(seq)
         seq_idx = df_['Seq Indices'].values.tolist()
         pairing_x = df_['Pairing'].values.tolist()
 
@@ -316,20 +354,21 @@ class AptamerForge:
             
         return (bases, seq_idx, pairing_x, loop_ccs, prev_hp, stem_cc, loop_cc)
 
-    def _draw(self, seq, width = 3000, height = 2700, font_size = 54, w = 203, margin = 50):
-        bases, seq_idx, pairing_x, loop_ccs, prev_hp, stem_count, loop_count = self.get_helper_fields(seq)
-        if len(bases) == 0:
+    def __dr4w___(self, seq, wid___th, hei___ght, font_size = 54, w = 203, margin = 50):
+        bases, seq_idx, pairing_x, loop_ccs, prev_hp, stem_count, loop_count = self.__get_helper_fields___(seq)
+        if (not hasattr(bases, '__len__')) or (len(bases) == 0):
+            print("Sequence not a hairpin")
             return
-        drawing_limit_y = height - 250  # prevent overlap with footer
+        drawing_limit_y = hei___ght - 250  # prevent overlap with footer
 
         #1 Draw the backbone first
-        cx, cy = width//2, height//2
-        surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
+        cx, cy = wid___th//2, hei___ght//2
+        surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, wid___th, hei___ght)
         ctx = cairo.Context(surface)
 
         # Background
         ctx.set_source_rgb(0.98, 0.98, 0.98)  # light gray
-        ctx.rectangle(0, 0, width, height)
+        ctx.rectangle(0, 0, wid___th, hei___ght)
         ctx.fill()
 
         # === Title ===
@@ -342,7 +381,7 @@ class AptamerForge:
         ctx.set_line_width(5)
         ctx.set_dash([])
         ctx.move_to(33, 220)
-        ctx.line_to(width - 33, 220)
+        ctx.line_to(wid___th - 33, 220)
         ctx.stroke()
 
         # === Sequence Details ===
@@ -361,35 +400,35 @@ class AptamerForge:
         ctx.set_font_size(45)
         ctx.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
         ctx.set_source_rgb(0.3, 0.3, 0.3)
-        ctx.move_to(width - 1333, 290)
+        ctx.move_to(wid___th - 1333, 290)
         ctx.show_text("Stem Count: ")
         ctx.set_font_size(45)
         ctx.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
         ctx.set_source_rgb(0.3, 0.3, 0.9)
-        ctx.move_to(width - 1063, 290)
+        ctx.move_to(wid___th - 1063, 290)
         ctx.show_text(f"{stem_count}")
         # Loop Count.
         ctx.set_font_size(45)
         ctx.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
         ctx.set_source_rgb(0.3, 0.3, 0.3)
-        ctx.move_to(width - 933, 290)
+        ctx.move_to(wid___th - 933, 290)
         ctx.show_text("Loop Count: ")
         ctx.set_font_size(45)
         ctx.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
         ctx.set_source_rgb(0.3, 0.3, 0.9)
-        ctx.move_to(width - 673, 290)
+        ctx.move_to(wid___th - 673, 290)
         ctx.show_text(f"{loop_count}")
         # MFE.
         ctx.set_font_size(45)
         ctx.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
         ctx.set_source_rgb(0.3, 0.3, 0.3)
-        ctx.move_to(width - 493, 290)
+        ctx.move_to(wid___th - 493, 290)
         ctx.show_text("MFE: ")
         ctx.set_font_size(45)
         ctx.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
         ctx.set_source_rgb(0.3, 0.3, 0.9)
-        ctx.move_to(width - 333, 290)
-        mfe = self.get_MFE(seq)
+        ctx.move_to(wid___th - 333, 290)
+        mfe = self.__get_MFE___(seq)
         if mfe > -5:
             ctx.set_source_rgb(0.9, 0.3, 0.1)
         else:
@@ -398,7 +437,7 @@ class AptamerForge:
 
         # === Legend ===
         ctx.set_font_size(43)
-        legend_x, legend_y = 0.83*width, 0.33*height
+        legend_x, legend_y = 0.83*wid___th, 0.33*hei___ght
 
         # Canonical
         ctx.set_source_rgb(0, 0, 0)
@@ -425,7 +464,7 @@ class AptamerForge:
         # === Hair Pin Shape ===
         ctx.set_source_rgb(0.98, 0.98, 0.98)  # light gray
         points = []
-        sx, sy = 0.001*width, 0.897*height
+        sx, sy = 0.001*wid___th, 0.897*hei___ght
         #points.append((sx, sy))
         len_t = len(bases); lpstack = []; lpstack.append(loop_ccs[0])
         angle = (2*math.pi)/(loop_count + 2); 
@@ -539,23 +578,26 @@ class AptamerForge:
         ctx.set_source_rgb(0.7, 0.7, 0.67)
         ctx.set_line_width(7)
         ctx.set_dash([])
-        ctx.move_to(33, height - 170)
-        ctx.line_to(width - 33, height - 170)
+        ctx.move_to(33, hei___ght - 170)
+        ctx.line_to(wid___th - 33, hei___ght - 170)
         ctx.stroke()
         ctx.set_font_size(57)
         ctx.set_source_rgb(0.43, 0.57, 0.53)
-        ctx.move_to(33, height - 100)
+        ctx.move_to(33, hei___ght - 100)
         ctx.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
         ctx.show_text(f"{self.author} • Mismatch Aptamer Engine v1")
         ctx.set_font_size(47)
         ctx.set_source_rgb(0.3, 0.4, 0.6)
-        ctx.move_to(33, height - 50)
+        ctx.move_to(33, hei___ght - 50)
         ctx.show_text("© William Asamoah | cephaswills@gmail.com | www.linkedin.com/in/eicheiel | www.github.com/Feicheiel")
 
         # === Save Image ===
         surface.write_to_png(f"imgs/{seq}.png")
         print(f"✅ Image saved: {seq}.png")
 
-    def draw(self):
-        for seq in self.sequences:
-            self._draw(seq)
+    def draw_all(self, width = 3000, height = 2700):
+        for seq in self.__sequences___:
+            self.__dr4w___(seq, wid___th = width, hei___ght = height)
+    
+    def draw(self, seq, width = 3000, height = 2700):
+        self.__dr4w___(seq, wid___th = width, hei___ght = height)

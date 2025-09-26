@@ -2,7 +2,6 @@
 
 **AptamerForge** is a Python-based DNA aptamer screening engine that intelligently detects and scores DNA sequences with specific mismatch motifs (e.g., T–T, G–G, etc.) embedded within hairpin loops. It leverages thermodynamic modeling using [ViennaRNA](https://www.tbi.univie.ac.at/RNA/) to identify aptamer candidates with favorable folding energies. This version supports **multiple mismatch targets** and includes functionality for **drawing the discovered hairpin structures**.
 
----
 
 ## 🔬 Features
 
@@ -14,7 +13,6 @@
 - ✅ Export results to CSV
 - ✅ Lightweight and fast — pure Python with minimal dependencies
 
----
 
 ## 🛠 Installation
 
@@ -30,23 +28,25 @@ from aptamerforge import AptamerForge
 
 # Define your mismatch targets (e.g., T–T and G–G)
 af = AptamerForge(
-    target_mismatch=('tt', 'gg'), #you could also do ('gg'), ('cc', 'aa'), ('ct', 'ag') etc
+    target_mismatch=('tt', 'gg'), #you could also do ('gg',), ('tt',), ('aa',),  ('cc', 'aa'), ('ct', 'ag') etc
     strand_length=24,
     min_mismatch_count=3,
     min_loop_count=3,
     min_stem_count=5,
     min_mfe=-13,
-    temperature=37
+    temperature=37,
+	author='Your Name', # it will be shown in the drawing of the sequence's hairpin structure.
+	title='Your title for the drawing' # will be shown on the drawing as the title.
 )
 
 # Start the search
 af.search(search_space=100_000)
 
 # Visualize a discovered hairpin structure
-af.draw_hairpin("AGATCTTGCATCGGCTTGTTCT")  # Example sequence
+af.draw("AGATCTTGCATCGGCTTGTTCT")  # Example sequence
 
 # Draw all hairpin structure of all found so far.
-af.draw()
+af.draw_all(width=3200, height=2700)
 ```
 
 ## 📁 Output
