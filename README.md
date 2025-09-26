@@ -60,6 +60,17 @@ Results are logged to a CSV file with filename the user chooses, or if empty, fi
 	•	Minimum Free Energy (kcal/mol)
 	•	Time found
 
+### Image Snapshots of Results and Outputs.
+![TT-GG Mismatch .csv file](imgs/tt_gg_csv_file.png)
+![TT Mismatch .csv file](imgs/tt_csv_file.png)
+![TT Hairpin Structure 1](imgs/tt_ACAGGTCTCGTTCGCTTCGAGTCCG.png)
+![TT Hairpin Structure 2](imgs/tt_AGTCCTTTATGGGGTTTTATGGGAC.png)
+![TT Hairpin Structure 3](imgs/tt_TGGTTTTATATACTCCATTTTAATA.png)
+![TT-GG Hairpin Structure 1](imgs/ttgg_ACAGGCGGGGGGCCCCCGCCGGGC.png)
+![TT-GG Hairpin Structure 2](imgs/ttgg_CACCCCAGAGCGGCTCTGGGGTTA.png)
+![TT-GG Hairpin Structure 3](imgs/ttgg_CCTCGGGAGCGTCTCCTGGGGGCC.png)
+![TT-GG Hairpin Structure 4](imgs/ttgg_TGCAGGTGGTCATGCCACCTGGTT.png)
+
 
 ## 🔧 Requirements
 	•	Python 3.7+
